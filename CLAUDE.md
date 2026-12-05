@@ -39,8 +39,8 @@ boundaries (`data/functions.json`) and our notes by address (`data/symbols.txt`)
   steel panels with two cut corners, black page panel with a faint grid, Michroma (OFL); no
   picture of the game). Its settings pages are `Game::options` (rows of bindings left out: they need the
   running game), changed through `advapi32` into registry.txt (`platform::set_game_dir`).
-  The CD image chosen: REG_SZ `CdImage` (`cdaudio::set_cd_image`, the music plays from it);
-  Play runs `rustcoil <image>` when not installed yet (`setup::game_exe_from`). Backups in
+  The CD image chosen: REG_SZ `CdImage` (`cdaudio::set_cd_image`); Play runs `rustcoil <image>`
+  when the game or its music is not there yet (`setup::game_exe_from`, `setup::music`). Backups in
   `rustcoil-backups` beside it (`saves.rs`). Its version in `launcher/Cargo.toml` too.
 - `src/hooks.rs`: game functions replaced by Rust (`call_original` runs the game's own).
 - `data/symbols.txt`: what we know about the game's functions and data, by address.
@@ -69,8 +69,9 @@ Details and the history: PLAN.md, section "Learned".
 - Fonts: built by the game with GDI text into a DIB (`platform/text.rs`, Eurostile .ttf).
 - Videos: AVI through the game's own Video for Windows calls (`platform/avi.rs`): Cinepak
   (`platform/cinepak.rs`: logo, menu pumps) and Indeo 5 (`crates/indeo`, an FFmpeg port under
-  LGPL-2.1-or-later: keep it a crate of its own). CD music: MCI
-  cdaudio reads the audio tracks straight from the .cue/.bin in game_files (`platform/cdaudio.rs`).
+  LGPL-2.1-or-later: keep it a crate of its own). CD music: taken once
+  from the .cue/.bin as Ogg Vorbis into `game_files/Music` (`crates/win32/src/music.rs`, at every
+  start while missing, ~5 s); MCI cdaudio plays only these (`platform/cdaudio.rs`).
 - The game writes `recoil.err` / `recoil.out` in its folder.
 - Test run: `target\release\rustcoil.exe game_files\Recoil\recoil3dfx.exe` with
   `RUSTCOIL_SHOT=...{t}.png`; it reaches the main menu in about 50 s (no video).

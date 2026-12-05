@@ -1,11 +1,7 @@
 //! CD audio through MCI (`mciSendCommandA`, device type "cdaudio"): the game plays its music
-//! from the CD's audio tracks. They are read straight from the player's CD image: a `.cue`
-//! sheet in the game folder, in the folder above it (`game_files`, or a folder in it) or next
-//! to our program (where `setup` also looks for the image), else the image a launcher chose
-//! (REG_SZ `CdImage` in the game's key, `set_cd_image`), with its `.bin` files (raw sectors of 2352 bytes: 588 frames of 16-bit
-//! stereo at 44.1 kHz, little-endian). Nothing is extracted; a track is read when it is played
-//! and mixed by `dsound.rs`.
-//! Without a cue sheet there is no device (the game goes on without music).
+//! from the CD's audio tracks. They are played from `game_files/Music` (`crate::music`: taken
+//! once from the player's CD image as Ogg Vorbis), decoded when played and mixed by `dsound.rs`.
+//! Without them there is no device (the game goes on without music).
 //!
 //! What games do (Hogs of War 0x45f880...): open the device, set the time format to TMSF (track,
 //! minute, second, frame), ask whether a CD is there, the number of tracks, each track's type
@@ -48,34 +44,28 @@ const FORMAT_MSF: u32 = 2;
 
 /// Frames (sectors) per second.
 const FPS: u32 = 75;
-const SECTOR: u64 = 2352;
 
 /// The device ID we hand out.
 const DEVICE: u32 = 1;
 
-struct Track {
-    file: PathBuf,
-    /// where its sectors start in the file (INDEX 01), in bytes
-    start: u64,
-    /// its length in sectors
-    sectors: u32,
-    audio: bool,
+use crate::music::{FRAMES, Track};
+
+/// The music's folder: `game_files/Music`.
+fn music_dir() -> PathBuf {
+    let dir = super::game_dir();
+    dir.parent().unwrap_or(dir).join(crate::music::FOLDER)
 }
 
-/// The CD image's tracks (track 1 first), None without a cue sheet.
+/// The CD's tracks (track 1 first), None when the music is not converted.
 fn tracks() -> Option<&'static [Track]> {
     static T: OnceLock<Option<Vec<Track>>> = OnceLock::new();
     T.get_or_init(|| {
-        let dir = super::game_dir();
-        let home = std::env::current_exe().ok();
-        let home = home.as_deref().and_then(Path::parent);
-        let cue = find_cue(dir, 0)
-            .or_else(|| find_cue(dir.parent()?, 2))
-            .or_else(|| find_cue(home?, 0))
-            .or_else(chosen_cue)?;
-        let t = parse_cue(&cue);
-        log!("CD audio: {} ({} tracks)", cue.display(), t.len());
-        (!t.is_empty()).then_some(t)
+        let t = crate::music::tracks(&music_dir());
+        match &t {
+            Some(t) => log!("CD audio: {} ({} tracks)", music_dir().display(), t.len()),
+            None => log!("CD audio: no music in {}", music_dir().display()),
+        }
+        t
     })
     .as_deref()
 }
@@ -90,105 +80,33 @@ pub fn cd_image() -> Option<PathBuf> {
     (!d.is_empty()).then(|| PathBuf::from(String::from_utf8_lossy(d).into_owned()))
 }
 
-/// Remember the CD image a launcher chose (None: forget it), for its music.
+/// Remember the CD image a launcher chose (None: forget it).
 pub fn set_cd_image(image: Option<&Path>) {
     let mut d = image.map_or(Vec::new(), |p| p.to_string_lossy().into_owned().into_bytes());
     d.push(0);
     super::advapi32::set_value("", CD_IMAGE, 1, &d);
 }
 
-/// The chosen image's cue sheet: itself, else one beside it.
-fn chosen_cue() -> Option<PathBuf> {
-    let image = cd_image()?;
-    if image.extension().is_some_and(|e| e.eq_ignore_ascii_case("cue")) && image.is_file() {
-        return Some(image);
+/// Track `t`'s samples, decoded once: the last one is kept (Recoil plays one track again and again).
+fn samples(t: u32, tr: &Track) -> Option<Arc<Vec<i16>>> {
+    static LAST: Mutex<Option<(u32, Arc<Vec<i16>>)>> = Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((n, s)) = &*last
+        && *n == t
+    {
+        return Some(s.clone());
     }
-    find_cue(image.parent()?, 0)
-}
-
-/// The first cue sheet in `dir` or below it, at most `depth` folders down.
-fn find_cue(dir: &Path, depth: u32) -> Option<PathBuf> {
-    let mut paths: Vec<PathBuf> = std::fs::read_dir(dir).ok()?.flatten().map(|e| e.path()).collect();
-    paths.sort();
-    let cue = |p: &&PathBuf| p.is_file() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("cue"));
-    if let Some(p) = paths.iter().find(cue) {
-        return Some(p.clone());
-    }
-    if depth == 0 {
-        return None;
-    }
-    paths.iter().filter(|p| p.is_dir()).find_map(|p| find_cue(p, depth - 1))
-}
-
-/// Read a cue sheet: FILE "name" BINARY, TRACK nn AUDIO|MODE1/2352, INDEX 01 mm:ss:ff. A track
-/// ends where the next one in the same file begins (its INDEX 00 or 01), or at the file's end.
-fn parse_cue(cue: &Path) -> Vec<Track> {
-    let Ok(text) = std::fs::read_to_string(cue) else {
-        return Vec::new();
-    };
-    let dir = cue.parent().unwrap_or(Path::new("."));
-    let msf = |s: &str| -> Option<u64> {
-        let v: Vec<u64> = s
-            .split(':')
-            .map(|x| x.parse().ok())
-            .collect::<Option<_>>()?;
-        (v.len() == 3).then(|| (v[0] * 60 + v[1]) * FPS as u64 + v[2])
-    };
-    // (file, audio, first sector of INDEX 00 or 01, sector of INDEX 01)
-    let mut raw: Vec<(PathBuf, bool, Option<u64>, Option<u64>)> = Vec::new();
-    let mut file = PathBuf::new();
-    for line in text.lines() {
-        let line = line.trim();
-        let word = line
-            .split_whitespace()
-            .next()
-            .unwrap_or("")
-            .to_ascii_uppercase();
-        match word.as_str() {
-            "FILE" => {
-                let name = line
-                    .split('"')
-                    .nth(1)
-                    .map(str::to_string)
-                    .or_else(|| line.split_whitespace().nth(1).map(str::to_string));
-                file = dir.join(name.unwrap_or_default());
-            }
-            "TRACK" => {
-                let audio = line.to_ascii_uppercase().contains("AUDIO");
-                raw.push((file.clone(), audio, None, None));
-            }
-            "INDEX" => {
-                let mut it = line.split_whitespace().skip(1);
-                let (Some(n), Some(at)) = (it.next(), it.next().and_then(msf)) else {
-                    continue;
-                };
-                if let Some(t) = raw.last_mut() {
-                    if t.2.is_none() {
-                        t.2 = Some(at);
-                    }
-                    if n == "01" {
-                        t.3 = Some(at);
-                    }
-                }
-            }
-            _ => {}
+    match crate::music::decode(&music_dir(), t, tr.sectors) {
+        Ok(s) => {
+            let s = Arc::new(s);
+            *last = Some((t, s.clone()));
+            Some(s)
+        }
+        Err(e) => {
+            log!("CD audio: track {t}: {e}");
+            None
         }
     }
-    let mut out = Vec::new();
-    for (k, (file, audio, first, start)) in raw.iter().enumerate() {
-        let start = start.or(*first).unwrap_or(0);
-        let end = match raw.get(k + 1) {
-            Some((f, _, Some(next), _)) if f == file => *next,
-            _ => std::fs::metadata(file).map_or(start, |m| m.len() / SECTOR),
-        };
-        out.push(Track {
-            file: file.clone(),
-            start: start * SECTOR,
-            sectors: end.saturating_sub(start) as u32,
-            audio: *audio,
-        });
-    }
-    out
 }
 
 /// What MCI was told and what plays.
@@ -275,20 +193,10 @@ fn read(tracks: &[Track], from: (u32, u32), to: (u32, u32)) -> Vec<i16> {
         if !tr.audio || first >= last {
             continue;
         }
-        use std::io::{Read, Seek, SeekFrom};
-        let mut buf = vec![0u8; (last - first) as usize * SECTOR as usize];
-        let ok = std::fs::File::open(&tr.file).and_then(|mut f| {
-            f.seek(SeekFrom::Start(tr.start + first as u64 * SECTOR))?;
-            f.read_exact(&mut buf)
-        });
-        if let Err(e) = ok {
-            log!("CD audio: track {t}: {}: {e}", tr.file.display());
+        let Some(all) = samples(t, tr) else {
             continue;
-        }
-        out.extend(
-            buf.chunks_exact(2)
-                .map(|b| i16::from_le_bytes([b[0], b[1]])),
-        );
+        };
+        out.extend_from_slice(&all[first as usize * FRAMES * 2..last as usize * FRAMES * 2]);
     }
     out
 }

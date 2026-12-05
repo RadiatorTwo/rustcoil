@@ -175,6 +175,31 @@ pub fn game_exe_from(root: &Path, image: Option<&Path>) -> Result<PathBuf, Strin
     Ok(game.join(named(&game, exe_name).unwrap()))
 }
 
+/// The CD's music into `root`'s Music folder once (`crate::music`): from the image the player
+/// chose, else from one in `root` or next to our program. Without one the game has no music.
+pub fn music(root: &Path, image: Option<&Path>) {
+    let dir = root.join(crate::music::FOLDER);
+    if crate::music::done(&dir) {
+        return;
+    }
+    let chosen = image.and_then(|i| {
+        let cue = i.extension().is_some_and(|e| e.eq_ignore_ascii_case("cue")) && i.is_file();
+        if cue { Some(i.to_path_buf()) } else { crate::music::find_cue(i.parent()?, 0) }
+    });
+    let Some(cue) = chosen
+        .or_else(|| crate::music::find_cue(root, 6))
+        .or_else(|| home().and_then(|h| crate::music::find_cue(&h, 0)))
+    else {
+        eprintln!("setup: no CD image with music (.cue) found; the game runs without music");
+        return;
+    };
+    eprintln!("setup: taking the music from {}", cue.display());
+    let progress = |n| crate::splash::status(&format!("Taking the music from the CD image... {n}%"));
+    if let Err(e) = crate::music::extract(&cue, &dir, &progress) {
+        eprintln!("setup: the music: {e}");
+    }
+}
+
 /// Take the game from a CD image (in `root` or next to our program) or from a copied CD's
 /// InstallShield cabinets (in `root`) into `root`'s layout. False when there is neither.
 fn install(root: &Path) -> Result<bool, String> {

@@ -147,7 +147,9 @@ impl App {
             return;
         }
         let image = self.image.trim().to_string();
-        let install = self.installed.is_none() && !image.is_empty();
+        // the game installs itself and takes the music from the image when it has not yet
+        let music = game_dir().parent().is_some_and(|r| win32::music::done(&r.join(win32::music::FOLDER)));
+        let install = (self.installed.is_none() || !music) && !image.is_empty();
         if install && !Path::new(&image).is_file() {
             self.status = format!("The CD image is not there: {image}");
             return;
@@ -171,7 +173,7 @@ impl App {
 
     fn game_tab(&mut self, ui: &mut egui::Ui) {
         section(ui, "CD image");
-        ui.label(RichText::new("Your Recoil CD as an image (.cue with its .bin files, .iso, .img, .mdf). The first Play installs the game from it; the music plays from it. Not needed when the image is in game_files.").color(theme::DIM));
+        ui.label(RichText::new("Your Recoil CD as an image (.cue with its .bin files, .iso, .img, .mdf). The first Play installs the game and its music from it (into game_files); after that the image is not needed. Not needed either when the image is in game_files.").color(theme::DIM));
         ui.add_space(2.0);
         ui.horizontal(|ui| {
             let shown = if self.image.is_empty() { "No image chosen".to_string() } else { self.image.clone() };

@@ -525,3 +525,12 @@ Framework in `crates/`: copied from recomp_kit 7344d58 2026-11-21; its changes w
   control word's (the hot joins hold few values; the hottest instructions of 0x487f90 are
   integer loads chasing pointers). Kept from it: `x87_cache` now also has joins with other
   values on their two edges (`Choose`) and with the stack one deeper on one (`Uneven`).
+- Music as Ogg Vorbis (2026-12-05): the CD's audio tracks are taken once into
+  `game_files/Music` (`crates/win32/src/music.rs`: `trackNN.ogg`, quality 0.4, all tracks at
+  once, ~5 s, 26 MB instead of 290 MB; `tracks.txt` with every track's type and sectors, data
+  track too, written last). `setup::music` at every start while it is missing: the image
+  given (launcher's `rustcoil <image>`, also when the game is installed but the music is not),
+  else a .cue in game_files or next to the program. `cdaudio` plays only these (decoded when
+  played, the last track kept), the .bin files are no longer read. Test
+  `music::track_matches_image` (ignored, needs game_files): same length, samples aligned,
+  18 dB waveform SNR (usual for a perceptual codec at this rate).

@@ -43,8 +43,9 @@ copies yourself.
 
 ## Good to know
 
-- **Music:** The music comes from the audio tracks of the CD. Keep the `.cue` image with its
-  `.bin` files, then you have music. An `.iso` has no audio tracks, so the game stays silent.
+- **Music:** The music comes from the audio tracks of the CD. The first start takes it from a
+  `.cue` image with its `.bin` files into `game_files/Music` (Ogg Vorbis, about 26 MB); after
+  that the image is not needed for it. An `.iso` has no audio tracks, so the game stays silent.
 - **Version:** The US version of Recoil works. If you have another one, rustcoil tells you.
 - **Your saves and settings** are in `game_files/Recoil`: saved games in `SavedGames`,
   settings and keys in `registry.txt`.
@@ -72,7 +73,7 @@ copies yourself.
 
 | Page | What it does |
 |---|---|
-| Game | choose your CD image anywhere on your disk: the first **Play** installs the game from it, the music plays from it; open the game folder |
+| Game | choose your CD image anywhere on your disk: the first **Play** installs the game and its music from it; open the game folder |
 | Display, Effects, Fixes | the same settings as the settings menu in the game (F10) |
 | Saves | your saved games; back up and restore saved games, settings and keys (`rustcoil-backups` beside the launcher) |
 

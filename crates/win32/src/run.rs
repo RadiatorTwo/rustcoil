@@ -97,6 +97,11 @@ fn start() -> u32 {
             std::process::exit(2);
         }
     };
+    // the music beside the game folder, where `platform::cdaudio` plays it from
+    if let Some(root) = exe.parent().and_then(Path::parent) {
+        let image = std::env::args().nth(1).filter(|p| setup::is_image(Path::new(p)));
+        setup::music(root, image.as_deref().map(Path::new));
+    }
     let mut img = Image::load(&exe).unwrap_or_else(|e| panic!("{}: {e}", exe.display()));
     // the addresses the game knows are its reference version's: where they are in this one
     if let Some(v) = recomp::ver::of_exe(id.versions, &img.data) {
