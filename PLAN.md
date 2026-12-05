@@ -71,7 +71,7 @@ Framework in `crates/`: copied from recomp_kit 7344d58 2026-11-21; its changes w
   saved at once), Saves (backups of SavedGames, registry.txt, savestate.bin). rustcoil is now
   lib + bin. In the release packages. Tested: the pages, settings into registry.txt (test).
   Open: Play and an install from an image elsewhere, by hand (Windows, Linux)
-- [x] release (tag `v*`): v0.1.0 2026-11-26, v0.1.1 2026-11-27, v0.1.2 2026-11-27 (Windows and Linux packages by .github/workflows/build.yml; the Windows package tested from a CD image)
+- [x] release (tag `v*`): v0.1.0 2026-11-26, v0.1.1 2026-11-27, v0.1.2 2026-11-27, v0.2.0 2026-12-05 (launcher, music as Ogg Vorbis) (Windows and Linux packages by .github/workflows/build.yml; the Windows package tested from a CD image)
   - [x] v0.1.1 on Linux: panic "game folder not set" while the videos are copied. The start
     window (its own process, `rustcoil --splash`) draws with the game's GL code, which asks
     the setting ShowFps (since 76e3813), and settings read the registry from the game

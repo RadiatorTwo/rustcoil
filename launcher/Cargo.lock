@@ -1366,7 +1366,7 @@ dependencies = [
 
 [[package]]
 name = "indeo"
-version = "0.1.2"
+version = "0.2.0"
 
 [[package]]
 name = "indexmap"
@@ -2439,7 +2439,7 @@ dependencies = [
 
 [[package]]
 name = "recomp"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "cranelift-codegen",
  "cranelift-frontend",
@@ -2564,7 +2564,7 @@ dependencies = [
 
 [[package]]
 name = "rustcoil"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "recomp",
  "win32",
@@ -2572,7 +2572,7 @@ dependencies = [
 
 [[package]]
 name = "rustcoil-launcher"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "eframe",
  "rfd",
@@ -3480,7 +3480,7 @@ dependencies = [
 
 [[package]]
 name = "win32"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "ab_glyph",
  "cpal",
