@@ -424,36 +424,28 @@ impl eframe::App for App {
         let full = ui.max_rect();
         let p = ui.painter().clone();
         theme::background(&p, full);
-        let bar = egui::Rect::from_min_size(full.min, vec2(76.0, full.height()));
-        theme::neon_bar(&p, bar, "Recoil");
-        let rail = egui::Rect::from_min_max(egui::pos2(bar.right(), full.top()), egui::pos2(bar.right() + 14.0, full.bottom()));
-        theme::rail(&p, rail);
+        let head = egui::Rect::from_min_size(full.min, vec2(full.width(), 64.0));
+        theme::header(&p, head, "Recoil", concat!("v", env!("CARGO_PKG_VERSION")));
 
-        // the pages, as the main menu's buttons on pipes from the rail
-        let left = rail.right();
-        let menu_w = 230.0;
-        let content = egui::Rect::from_min_max(egui::pos2(left + menu_w + 26.0, full.top() + 34.0), egui::pos2(full.right() - 22.0, full.bottom() - 84.0));
+        // the pages: tabs in a row under the head
+        let left = full.left() + 22.0;
+        let tabs = egui::Rect::from_min_max(egui::pos2(left, head.bottom() + 14.0), egui::pos2(full.right() - 22.0, head.bottom() + 54.0));
+        let n = self.tabs.len() as f32;
+        let gap = 8.0;
+        let w = (tabs.width() - gap * (n - 1.0)) / n;
         ui.add_enabled_ui(!self.busy, |ui| {
             for (k, (name, _)) in self.tabs.iter().enumerate() {
-                let y = content.top() + 22.0 + k as f32 * 58.0;
-                let lit = self.tab == k;
-                // a stagger as in the menu: buttons sit at different depths
-                let stagger = [0.0, 30.0, 12.0, 40.0, 4.0, 24.0][k % 6];
-                let size = vec2(menu_w - 50.0 - stagger * 0.5, 44.0);
-                let x = left + menu_w + 10.0 - size.x - stagger * 0.5;
-                theme::pipe(&p, left, x + 4.0, y + size.y / 2.0, lit);
-                let rect = egui::Rect::from_min_size(egui::pos2(x, y), size);
-                if ui.put(rect, |ui: &mut egui::Ui| button(ui, name, size, lit)).clicked() {
+                let rect = egui::Rect::from_min_size(egui::pos2(tabs.left() + k as f32 * (w + gap), tabs.top()), vec2(w, tabs.height()));
+                if ui.put(rect, |ui: &mut egui::Ui| button(ui, name, rect.size(), self.tab == k)).clicked() {
                     self.tab = k;
                 }
             }
         });
 
-        // the page: a display panel with its title plate
+        // the page on its panel
+        let content = egui::Rect::from_min_max(egui::pos2(left, tabs.bottom() + 12.0), egui::pos2(full.right() - 22.0, full.bottom() - 80.0));
         theme::screen(&p, content);
-        theme::title_plate(&p, egui::pos2(content.center().x, content.top()), &self.tabs[self.tab].0);
-        let inner = content.shrink2(vec2(30.0, 30.0));
-        let inner = egui::Rect::from_min_max(inner.min + vec2(0.0, 6.0), inner.max);
+        let inner = content.shrink2(vec2(30.0, 22.0));
         ui.scope_builder(egui::UiBuilder::new().max_rect(inner), |ui| {
             ui.add_enabled_ui(!self.busy, |ui| match self.tabs[self.tab].1 {
                 Tab::Game => self.game_tab(ui),
@@ -463,7 +455,7 @@ impl eframe::App for App {
         });
 
         // the foot: status, Quit and Play
-        let foot = egui::Rect::from_min_max(egui::pos2(left + 24.0, full.bottom() - 66.0), egui::pos2(full.right() - 22.0, full.bottom() - 14.0));
+        let foot = egui::Rect::from_min_max(egui::pos2(left, full.bottom() - 64.0), egui::pos2(full.right() - 22.0, full.bottom() - 14.0));
         let play = egui::Rect::from_min_max(egui::pos2(foot.right() - 200.0, foot.top()), foot.max);
         let quit = egui::Rect::from_min_max(egui::pos2(play.left() - 160.0, foot.top()), egui::pos2(play.left() - 12.0, foot.bottom()));
         let status = egui::Rect::from_min_max(foot.min, egui::pos2(quit.left() - 14.0, foot.bottom()));

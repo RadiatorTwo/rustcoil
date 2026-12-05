@@ -66,12 +66,7 @@ copies yourself.
 
 ## The launcher
 
-<table>
-  <tr>
-    <td><img src="docs/screenshots/launcher1.png" alt="The launcher: the game page"></td>
-    <td><img src="docs/screenshots/launcher2.png" alt="The launcher: the display settings"></td>
-  </tr>
-</table>
+<img src="docs/screenshots/launcher.png" alt="The launcher" width="640">
 
 `rustcoil-launcher.exe` beside `rustcoil.exe` (Linux: `rustcoil-launcher` beside `rustcoil`):
 

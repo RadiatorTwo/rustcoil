@@ -65,7 +65,8 @@ Framework in `crates/`: copied from recomp_kit 7344d58 2026-11-21; its changes w
 - [x] gamepad in missions (2026-11-25): buttons bound to the game's commands (`PadMap`),
   left stick drives, right stick aims; tested by hand 2026-11-26, the menus by pad too
 - [x] launcher (2026-12-05, `launcher/`): as future_rust_cop's (own crate and workspace,
-  egui), Recoil's look. Pages Game (CD image anywhere: `CdImage`, installed from at the first
+  egui), its own look in the game's colours (a first look after the main menu was too close
+  to the original: replaced). Pages Game (CD image anywhere: `CdImage`, installed from at the first
   Play by `rustcoil <image>`), the settings menu's pages without bindings (the same rows,
   saved at once), Saves (backups of SavedGames, registry.txt, savestate.bin). rustcoil is now
   lib + bin. In the release packages. Tested: the pages, settings into registry.txt (test).

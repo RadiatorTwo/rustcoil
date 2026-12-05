@@ -34,8 +34,10 @@ boundaries (`data/functions.json`) and our notes by address (`data/symbols.txt`)
   self-modifying code, hooks, extensions), `GAME`; `src/main.rs` only runs it.
 - `launcher/`: `rustcoil-launcher` (egui 0.38, a crate and workspace of its own, uses the
   `rustcoil` lib and `win32`; after future_rust_cop's launcher, its own look in `theme.rs`:
-  gunmetal capsules with red plates, red neon bar, black panels with an orange grid, Michroma
-  (OFL)). Its settings pages are `Game::options` (rows of bindings left out: they need the
+  the game's mood (dark steel, red, orange) but none of its menus' shapes (user, 2026-12-05:
+  the first try copied the main menu's layout too closely): title head, tabs in a row,
+  steel panels with two cut corners, black page panel with a faint grid, Michroma (OFL); no
+  picture of the game). Its settings pages are `Game::options` (rows of bindings left out: they need the
   running game), changed through `advapi32` into registry.txt (`platform::set_game_dir`).
   The CD image chosen: REG_SZ `CdImage` (`cdaudio::set_cd_image`, the music plays from it);
   Play runs `rustcoil <image>` when not installed yet (`setup::game_exe_from`). Backups in

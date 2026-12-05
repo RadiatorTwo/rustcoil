@@ -1,8 +1,8 @@
-//! The launcher's look, after Recoil's own menus: gunmetal parts on a dark screen full of
-//! faint data, buttons as metal capsules holding a red plate that glows orange, a red neon bar
-//! on the left with the title upright, black display panels with an orange grid. Titles,
-//! buttons and plates in a wide face (Michroma, SIL OFL 1.1, `assets/OFL.txt`). No picture of
-//! the game is used.
+//! The launcher's look: its own, in the game's mood (dark steel, red and orange) but not its
+//! menus' shapes. A head with the title across, pages as tabs in a row, buttons as steel panels
+//! with two cut corners (red with an orange edge when lit), the page on a black panel with a
+//! faint grid. Titles and buttons in a wide face (Michroma, SIL OFL 1.1, `assets/OFL.txt`).
+//! Everything is drawn here; no picture of the game is used.
 
 use eframe::egui::{
     self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Mesh, Painter, Pos2, Rect, Response,
@@ -16,7 +16,6 @@ pub const METAL: Color32 = Color32::from_rgb(78, 88, 86);
 pub const METAL_DARK: Color32 = Color32::from_rgb(40, 47, 46);
 pub const METAL_LIGHT: Color32 = Color32::from_rgb(132, 146, 142);
 /// The plates' red, dark and lit, and the neon's orange.
-pub const RED_DARK: Color32 = Color32::from_rgb(96, 18, 8);
 pub const RED: Color32 = Color32::from_rgb(170, 36, 14);
 pub const ORANGE: Color32 = Color32::from_rgb(255, 92, 40);
 /// Text: on the display panels (orange-pink, as the briefings'), bright, and dim.
@@ -144,85 +143,58 @@ pub fn background(painter: &Painter, rect: Rect) {
     }
 }
 
-/// The red neon bar on the left with `title` upright in it, reading upwards.
-pub fn neon_bar(painter: &Painter, rect: Rect, title: &str) {
-    gradient(painter, rect, Color32::from_rgb(60, 6, 2), Color32::from_rgb(150, 26, 8), true);
-    gradient(painter, Rect::from_min_max(pos2(rect.right() - 18.0, rect.top()), rect.max), Color32::from_rgba_unmultiplied(255, 90, 30, 0), Color32::from_rgba_unmultiplied(255, 120, 60, 70), true);
-    let size = (rect.width() * 0.78).min(64.0);
-    let galley = painter.layout_no_wrap(title.to_uppercase(), display(size), BRIGHT);
-    let h = galley.size().y;
-    // rotated a quarter turn back: the text's top goes left, it reads from the bottom up
-    let at = pos2(rect.center().x - h / 2.0, rect.bottom() - 26.0);
-    // the neon's glow: the letters again around them, fainter further out
-    for (d, a) in [(9.0, 10), (6.0, 18), (3.5, 34), (1.8, 70)] {
-        let g = painter.layout_no_wrap(title.to_uppercase(), display(size), Color32::from_rgba_unmultiplied(255, 60, 16, a));
-        for k in 0..12 {
-            let t = k as f32 * std::f32::consts::TAU / 12.0;
-            painter.add(egui::epaint::TextShape::new(at + vec2(t.cos(), t.sin()) * d, g.clone(), Color32::WHITE).with_angle(-std::f32::consts::FRAC_PI_2));
-        }
-    }
-    painter.add(egui::epaint::TextShape::new(at, galley, Color32::from_rgb(255, 214, 196)).with_angle(-std::f32::consts::FRAC_PI_2));
+/// The corners of `rect` with its top left and bottom right corner cut off by `cut`: the
+/// launcher's own shape (a console's panels, not the game's capsules).
+pub fn chamfer(rect: Rect, cut: f32) -> Vec<Pos2> {
+    vec![
+        pos2(rect.left() + cut, rect.top()),
+        rect.right_top(),
+        pos2(rect.right(), rect.bottom() - cut),
+        pos2(rect.right() - cut, rect.bottom()),
+        rect.left_bottom(),
+        pos2(rect.left(), rect.top() + cut),
+    ]
 }
 
-/// A vertical metal rail (beside the neon bar).
-pub fn rail(painter: &Painter, rect: Rect) {
-    gradient(painter, rect, METAL_DARK, METAL_LIGHT, true);
-    gradient(painter, Rect::from_min_max(pos2(rect.center().x, rect.top()), rect.max), METAL_LIGHT, METAL_DARK, true);
-    painter.rect_stroke(rect, 0.0, Stroke::new(1.0, Color32::from_black_alpha(160)), StrokeKind::Inside);
+fn shape(painter: &Painter, rect: Rect, cut: f32, fill: Color32, stroke: Stroke) {
+    painter.add(egui::Shape::convex_polygon(chamfer(rect, cut), fill, stroke));
 }
 
-/// A horizontal metal pipe from `from` (x) to `to` (x) at height `y`, with a collar at its end.
-pub fn pipe(painter: &Painter, from: f32, to: f32, y: f32, lit: bool) {
-    let r = Rect::from_min_max(pos2(from, y - 4.0), pos2(to, y + 4.0));
-    gradient(painter, r, METAL_LIGHT, METAL_DARK, false);
-    painter.line_segment([pos2(from, y - 1.0), pos2(to, y - 1.0)], Stroke::new(1.0, Color32::from_white_alpha(40)));
-    if lit {
-        painter.line_segment([pos2(from, y + 1.0), pos2(to, y + 1.0)], Stroke::new(1.5, Color32::from_rgba_unmultiplied(255, 90, 40, 140)));
-    }
-    let collar = Rect::from_center_size(pos2(to - 6.0, y), vec2(12.0, 14.0));
-    gradient(painter, collar, METAL_LIGHT, METAL_DARK, false);
-    painter.rect_stroke(collar, 2.0, Stroke::new(1.0, Color32::from_black_alpha(160)), StrokeKind::Inside);
-}
-
-/// A glow around a rounded rectangle: rims growing outward, fading.
-pub fn glow(painter: &Painter, rect: Rect, radius: u8, color: Color32, strength: f32) {
-    for i in 1..=6u8 {
-        let a = (strength * 50.0 / i as f32) as u8;
-        painter.rect_stroke(
-            rect.expand(i as f32 * 1.5),
-            CornerRadius::same(radius.saturating_add(i * 2)),
-            Stroke::new(1.6, color.gamma_multiply_u8(a)),
-            StrokeKind::Outside,
-        );
+/// A glow around a chamfered shape: outlines growing outward, fading.
+fn glow(painter: &Painter, rect: Rect, cut: f32, color: Color32, strength: f32) {
+    for i in 1..=5u8 {
+        let a = (strength * 46.0 / i as f32) as u8;
+        let d = i as f32 * 1.6;
+        let mut pts = chamfer(rect.expand(d), cut + d * 0.4);
+        pts.push(pts[0]);
+        painter.add(egui::Shape::line(pts, Stroke::new(1.5, color.gamma_multiply_u8(a))));
     }
 }
 
-/// A metal capsule: rounded, lit from above, with a dark rim.
-fn capsule(painter: &Painter, rect: Rect, radius: u8) {
-    painter.rect_filled(rect, CornerRadius::same(radius), METAL_DARK);
-    let top = Rect::from_min_max(rect.min + vec2(radius as f32 * 0.5, 2.0), pos2(rect.right() - radius as f32 * 0.5, rect.center().y));
-    gradient(painter, top, METAL_LIGHT.gamma_multiply(0.9), METAL, false);
-    let bottom = Rect::from_min_max(pos2(top.left(), rect.center().y), pos2(top.right(), rect.bottom() - 2.0));
-    gradient(painter, bottom, METAL, METAL_DARK, false);
-    painter.rect_stroke(rect, CornerRadius::same(radius), Stroke::new(1.5, Color32::from_rgb(24, 28, 28)), StrokeKind::Inside);
-    painter.rect_stroke(rect.shrink(1.5), CornerRadius::same(radius.saturating_sub(1)), Stroke::new(1.0, Color32::from_white_alpha(28)), StrokeKind::Inside);
+/// The head: the title across the top, "Launcher" and the version beside it, an orange rule
+/// with a notch under it.
+pub fn header(painter: &Painter, rect: Rect, title: &str, version: &str) {
+    gradient(painter, rect, Color32::from_rgb(30, 34, 34), Color32::from_rgb(14, 16, 17), false);
+    let galley = painter.layout_no_wrap(title.to_uppercase(), display(30.0), BRIGHT);
+    let at = pos2(rect.left() + 26.0, rect.center().y - galley.size().y / 2.0 - 2.0);
+    let w = galley.size().x;
+    painter.galley(at, galley, BRIGHT);
+    let sub = painter.layout_no_wrap("LAUNCHER".into(), display(12.0), ORANGE);
+    painter.galley(pos2(at.x + w + 16.0, rect.center().y - sub.size().y / 2.0 + 4.0), sub, ORANGE);
+    painter.text(pos2(rect.right() - 24.0, rect.center().y), egui::Align2::RIGHT_CENTER, version, display(11.0), DIM);
+    // the rule: orange under the title, then thin steel, with a step between
+    let y = rect.bottom() - 2.0;
+    let step = rect.left() + 26.0 + w + 140.0;
+    painter.add(egui::Shape::convex_polygon(
+        vec![pos2(rect.left(), y - 3.0), pos2(step, y - 3.0), pos2(step + 6.0, y + 2.0), pos2(rect.left(), y + 2.0)],
+        ORANGE,
+        Stroke::NONE,
+    ));
+    painter.line_segment([pos2(step + 6.0, y + 1.5), pos2(rect.right(), y + 1.5)], Stroke::new(1.0, METAL));
 }
 
-/// A red plate set into a capsule: dark red, lit orange when `lit`, brighter under the pointer.
-fn plate(painter: &Painter, rect: Rect, lit: bool, hover: bool, down: bool) {
-    let (a, b) = match (down, lit, hover) {
-        (true, ..) => (Color32::from_rgb(120, 24, 8), Color32::from_rgb(200, 60, 20)),
-        (_, true, _) => (Color32::from_rgb(255, 120, 50), Color32::from_rgb(190, 40, 12)),
-        (_, _, true) => (Color32::from_rgb(200, 52, 20), Color32::from_rgb(120, 22, 8)),
-        _ => (Color32::from_rgb(150, 32, 12), RED_DARK),
-    };
-    painter.rect_filled(rect, CornerRadius::same(4), b);
-    gradient(painter, Rect::from_min_max(rect.min + vec2(2.0, 2.0), pos2(rect.right() - 2.0, rect.center().y)), a, b, false);
-    painter.rect_stroke(rect, CornerRadius::same(4), Stroke::new(1.5, Color32::from_rgb(30, 8, 4)), StrokeKind::Inside);
-}
-
-/// A button as the menu's: a metal capsule with a red plate and its name; the plate is lit
-/// orange when `lit` (the page shown) and brighter under the pointer.
+/// A button: a dark steel panel with two cut corners; lit (the page shown, the main action)
+/// it turns red with an orange edge.
 pub fn button(ui: &mut Ui, text: &str, size: Vec2, lit: bool) -> Response {
     button_with(ui, text, size, lit, false)
 }
@@ -242,71 +214,74 @@ fn button_with(ui: &mut Ui, text: &str, size: Vec2, lit: bool, glows: bool) -> R
     let p = ui.painter();
     let hover = response.hovered() && enabled;
     let down = response.is_pointer_button_down_on() && enabled;
-    let r = (rect.height() * 0.32) as u8;
+    let cut = (rect.height() * 0.3).min(12.0);
     if glows {
-        glow(p, rect, r, ORANGE, if hover { 1.4 } else { 1.0 });
+        glow(p, rect, cut, ORANGE, if hover { 1.4 } else { 1.0 });
     }
-    capsule(p, rect, r);
-    let inner = rect.shrink2(vec2(rect.height() * 0.32 + 4.0, rect.height() * 0.2));
-    plate(p, inner, lit, hover, down);
+    let fill = match (down, lit, hover) {
+        (true, ..) => Color32::from_rgb(90, 20, 8),
+        (_, true, true) => Color32::from_rgb(170, 40, 14),
+        (_, true, _) => Color32::from_rgb(132, 30, 10),
+        (_, _, true) => Color32::from_rgb(52, 58, 58),
+        _ => Color32::from_rgb(34, 39, 39),
+    };
+    let edge = match (enabled, lit || hover) {
+        (false, _) => Stroke::new(1.0, METAL_DARK),
+        (_, true) => Stroke::new(1.5, ORANGE),
+        _ => Stroke::new(1.0, METAL),
+    };
+    shape(p, rect, cut, fill, edge);
+    // a light line along the top edge, an orange mark at the left when lit
+    p.line_segment([pos2(rect.left() + cut + 2.0, rect.top() + 2.0), pos2(rect.right() - 3.0, rect.top() + 2.0)], Stroke::new(1.0, Color32::from_white_alpha(22)));
+    if lit {
+        let mark = Rect::from_min_max(pos2(rect.left() + 5.0, rect.top() + cut + 2.0), pos2(rect.left() + 8.0, rect.bottom() - 6.0));
+        p.rect_filled(mark, 0.0, Color32::from_rgb(255, 150, 90));
+    }
     let color = match (enabled, lit || hover) {
         (false, _) => DIM,
         (_, true) => Color32::WHITE,
-        _ => Color32::from_rgb(255, 160, 130),
+        _ => Color32::from_rgb(214, 222, 220),
     };
-    p.text(inner.center(), egui::Align2::CENTER_CENTER, text.to_uppercase(), display((inner.height() * 0.42).min(15.0)), color);
+    p.text(rect.center(), egui::Align2::CENTER_CENTER, text.to_uppercase(), display((rect.height() * 0.3).min(14.0)), color);
     response
 }
 
 /// A smaller button inside a page, as wide as its text.
 pub fn small_button(ui: &mut Ui, text: &str) -> Response {
-    let width = ui.painter().layout_no_wrap(text.to_uppercase(), display(11.0), TEXT).size().x + 58.0;
-    button(ui, text, vec2(width, 34.0), false)
+    let width = ui.painter().layout_no_wrap(text.to_uppercase(), display(10.0), TEXT).size().x + 44.0;
+    button(ui, text, vec2(width, 32.0), false)
 }
 
-/// A black display panel in a metal frame with an orange grid, as the briefings'.
+/// The page's panel: a steel frame with cut corners, black inside with a faint orange grid.
 pub fn screen(painter: &Painter, rect: Rect) {
-    capsule(painter, rect, 14);
-    let inner = rect.shrink(9.0);
-    painter.rect_filled(inner, CornerRadius::same(8), SCREEN);
-    let grid = Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 90, 40, 16));
-    let mut x = inner.left() + 24.0;
-    while x < inner.right() {
-        painter.line_segment([pos2(x, inner.top() + 2.0), pos2(x, inner.bottom() - 2.0)], grid);
+    shape(painter, rect, 18.0, Color32::from_rgb(30, 35, 35), Stroke::new(1.0, METAL));
+    let inner = rect.shrink(6.0);
+    shape(painter, inner, 14.0, SCREEN, Stroke::new(1.0, Color32::from_rgb(20, 22, 22)));
+    let grid = Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 90, 40, 14));
+    let area = inner.shrink(16.0);
+    let mut x = area.left();
+    while x < area.right() {
+        painter.line_segment([pos2(x, area.top()), pos2(x, area.bottom())], grid);
         x += 24.0;
     }
-    let mut y = inner.top() + 24.0;
-    while y < inner.bottom() {
-        painter.line_segment([pos2(inner.left() + 2.0, y), pos2(inner.right() - 2.0, y)], grid);
+    let mut y = area.top();
+    while y < area.bottom() {
+        painter.line_segment([pos2(area.left(), y), pos2(area.right(), y)], grid);
         y += 24.0;
     }
-    painter.rect_stroke(inner, CornerRadius::same(8), Stroke::new(1.5, Color32::from_rgb(20, 22, 22)), StrokeKind::Outside);
-    // bolts in the frame's corners
-    for c in [rect.left_top() + vec2(5.0, 5.0), rect.right_top() + vec2(-5.0, 5.0), rect.left_bottom() + vec2(5.0, -5.0), rect.right_bottom() + vec2(-5.0, -5.0)] {
-        painter.circle_filled(c, 2.5, METAL_DARK);
-        painter.circle_stroke(c, 2.5, Stroke::new(1.0, Color32::from_white_alpha(40)));
+    // an orange edge along the cut corners
+    for (a, b) in [(pos2(inner.left(), inner.top() + 14.0), pos2(inner.left() + 14.0, inner.top())), (pos2(inner.right() - 14.0, inner.bottom()), pos2(inner.right(), inner.bottom() - 14.0))] {
+        painter.line_segment([a, b], Stroke::new(2.0, ORANGE));
     }
 }
 
-/// A title plate as the briefing's "MISSION 1": black in a metal capsule, orange letters.
-pub fn title_plate(painter: &Painter, center: Pos2, text: &str) -> Rect {
-    let galley = painter.layout_no_wrap(text.to_uppercase(), display(14.0), ORANGE);
-    let rect = Rect::from_center_size(center, vec2(galley.size().x + 60.0, 34.0));
-    capsule(painter, rect, 10);
-    let inner = rect.shrink2(vec2(10.0, 6.0));
-    painter.rect_filled(inner, CornerRadius::same(6), SCREEN);
-    painter.galley(inner.center() - galley.size() / 2.0, galley, ORANGE);
-    rect
-}
-
-/// A status plate as the briefing's mission name: black in a metal frame, bright text.
+/// The status line: black in a steel frame with cut corners, bright text.
 pub fn status_plate(painter: &Painter, rect: Rect, text: &str) {
-    capsule(painter, rect, 8);
-    let inner = rect.shrink(6.0);
-    painter.rect_filled(inner, CornerRadius::same(4), SCREEN);
-    let font = FontId::proportional(15.0);
-    let galley = painter.layout(text.to_string(), font, BRIGHT, inner.width() - 20.0);
-    painter.galley(pos2(inner.left() + 12.0, inner.center().y - galley.size().y / 2.0), galley, BRIGHT);
+    shape(painter, rect, 10.0, Color32::from_rgb(30, 35, 35), Stroke::new(1.0, METAL));
+    let inner = rect.shrink(5.0);
+    shape(painter, inner, 7.0, SCREEN, Stroke::NONE);
+    let galley = painter.layout(text.to_string(), FontId::proportional(15.0), BRIGHT, inner.width() - 24.0);
+    painter.galley(pos2(inner.left() + 14.0, inner.center().y - galley.size().y / 2.0), galley, BRIGHT);
 }
 
 /// A section's title inside a page: the wide face in orange, a fading line under it.
