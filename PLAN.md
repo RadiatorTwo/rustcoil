@@ -534,3 +534,4 @@ Framework in `crates/`: copied from recomp_kit 7344d58 2026-11-21; its changes w
   played, the last track kept), the .bin files are no longer read. Test
   `music::track_matches_image` (ignored, needs game_files): same length, samples aligned,
   18 dB waveform SNR (usual for a perceptual codec at this rate).
+  Went back into recomp_kit a0e78b5 (feat/launcher; there the launcher's install converts it).
