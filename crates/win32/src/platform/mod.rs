@@ -1092,6 +1092,12 @@ pub fn has_game_dir() -> bool {
     GAME_DIR.get().is_some()
 }
 
+/// Name the game folder without running the game: a launcher that reads and changes the
+/// settings (`registry.txt` there, `advapi32`). Only the first call counts.
+pub fn set_game_dir(dir: PathBuf) {
+    let _ = GAME_DIR.set(dir);
+}
+
 /// One path below `root`, matching each part case-insensitively against what exists.
 fn host_path_in(root: &Path, parts: &[&str]) -> PathBuf {
     let mut p = root.to_path_buf();

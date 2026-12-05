@@ -1,7 +1,8 @@
 //! CD audio through MCI (`mciSendCommandA`, device type "cdaudio"): the game plays its music
 //! from the CD's audio tracks. They are read straight from the player's CD image: a `.cue`
 //! sheet in the game folder, in the folder above it (`game_files`, or a folder in it) or next
-//! to our program (where `setup` also looks for the image), with its `.bin` files (raw sectors of 2352 bytes: 588 frames of 16-bit
+//! to our program (where `setup` also looks for the image), else the image a launcher chose
+//! (REG_SZ `CdImage` in the game's key, `set_cd_image`), with its `.bin` files (raw sectors of 2352 bytes: 588 frames of 16-bit
 //! stereo at 44.1 kHz, little-endian). Nothing is extracted; a track is read when it is played
 //! and mixed by `dsound.rs`.
 //! Without a cue sheet there is no device (the game goes on without music).
@@ -70,12 +71,39 @@ fn tracks() -> Option<&'static [Track]> {
         let home = home.as_deref().and_then(Path::parent);
         let cue = find_cue(dir, 0)
             .or_else(|| find_cue(dir.parent()?, 2))
-            .or_else(|| find_cue(home?, 0))?;
+            .or_else(|| find_cue(home?, 0))
+            .or_else(chosen_cue)?;
         let t = parse_cue(&cue);
         log!("CD audio: {} ({} tracks)", cue.display(), t.len());
         (!t.is_empty()).then_some(t)
     })
     .as_deref()
+}
+
+/// The value of the game's key naming the CD image a launcher chose.
+const CD_IMAGE: &str = "CdImage";
+
+/// The CD image a launcher chose (None: none chosen).
+pub fn cd_image() -> Option<PathBuf> {
+    let (_, d) = super::advapi32::value("", CD_IMAGE)?;
+    let d = d.split(|&b| b == 0).next().unwrap_or(&[]);
+    (!d.is_empty()).then(|| PathBuf::from(String::from_utf8_lossy(d).into_owned()))
+}
+
+/// Remember the CD image a launcher chose (None: forget it), for its music.
+pub fn set_cd_image(image: Option<&Path>) {
+    let mut d = image.map_or(Vec::new(), |p| p.to_string_lossy().into_owned().into_bytes());
+    d.push(0);
+    super::advapi32::set_value("", CD_IMAGE, 1, &d);
+}
+
+/// The chosen image's cue sheet: itself, else one beside it.
+fn chosen_cue() -> Option<PathBuf> {
+    let image = cd_image()?;
+    if image.extension().is_some_and(|e| e.eq_ignore_ascii_case("cue")) && image.is_file() {
+        return Some(image);
+    }
+    find_cue(image.parent()?, 0)
 }
 
 /// The first cue sheet in `dir` or below it, at most `depth` folders down.

@@ -188,6 +188,23 @@ const SIZES: [(u32, u32); 11] = [
     (3840, 2160),
 ];
 
+/// The Resolution row's choices on a display of `display`'s size: Auto (None), the sizes
+/// that fit, and the one chosen when it is not among them.
+pub fn window_sizes(display: (u32, u32)) -> Vec<Option<(u32, u32)>> {
+    let mut v = vec![None];
+    v.extend(
+        SIZES
+            .iter()
+            .filter(|&&(w, h)| w <= display.0 && h <= display.1)
+            .map(|&z| Some(z)),
+    );
+    let cur = display::chosen();
+    if !v.contains(&cur) {
+        v.push(cur);
+    }
+    v
+}
+
 /// What the window does for a change.
 pub enum Action {
     Fullscreen(bool),
@@ -238,18 +255,7 @@ impl Menu {
     }
 
     fn sizes(&self) -> Vec<Option<(u32, u32)>> {
-        let mut v = vec![None];
-        v.extend(
-            SIZES
-                .iter()
-                .filter(|&&(w, h)| w <= self.display.0 && h <= self.display.1)
-                .map(|&z| Some(z)),
-        );
-        let cur = display::chosen();
-        if !v.contains(&cur) {
-            v.push(cur);
-        }
-        v
+        window_sizes(self.display)
     }
 
     /// A row's choices and the one in effect.

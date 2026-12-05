@@ -30,8 +30,16 @@ boundaries (`data/functions.json`) and our notes by address (`data/symbols.txt`)
   freely, with a test for the lifter (`crates/recomp/tests/`). recomp_kit's docs/GUIDE.md is
   the way through a new port, docs/LESSONS.md the known traps. A fix that other games need
   too: also into recomp_kit (ask the user).
-- `src/main.rs`: `Identity` (names, paths, registry key, CD) and `impl Game` (functions,
-  self-modifying code, hooks, extensions).
+- `src/lib.rs`: `Identity` (names, paths, registry key, CD) and `impl Game` (functions,
+  self-modifying code, hooks, extensions), `GAME`; `src/main.rs` only runs it.
+- `launcher/`: `rustcoil-launcher` (egui 0.38, a crate and workspace of its own, uses the
+  `rustcoil` lib and `win32`; after future_rust_cop's launcher, its own look in `theme.rs`:
+  gunmetal capsules with red plates, red neon bar, black panels with an orange grid, Michroma
+  (OFL)). Its settings pages are `Game::options` (rows of bindings left out: they need the
+  running game), changed through `advapi32` into registry.txt (`platform::set_game_dir`).
+  The CD image chosen: REG_SZ `CdImage` (`cdaudio::set_cd_image`, the music plays from it);
+  Play runs `rustcoil <image>` when not installed yet (`setup::game_exe_from`). Backups in
+  `rustcoil-backups` beside it (`saves.rs`). Its version in `launcher/Cargo.toml` too.
 - `src/hooks.rs`: game functions replaced by Rust (`call_original` runs the game's own).
 - `data/symbols.txt`: what we know about the game's functions and data, by address.
 - Switches (prefix `RUSTCOIL_`): `TRACE_API=1` every import call, `TRACE_MSG=1` window

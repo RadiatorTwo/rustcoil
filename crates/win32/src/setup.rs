@@ -67,6 +67,44 @@ fn home() -> Option<PathBuf> {
 
 /// Set up the game files in `root` and return the EXE's path, or what the player must do.
 pub fn game_exe(root: &Path) -> Result<PathBuf, String> {
+    game_exe_from(root, None)
+}
+
+/// A CD image the player chose (a launcher's): .iso, .bin, .img, .mdf, or a .cue (its data
+/// track). Any other file is not one.
+pub fn is_image(path: &Path) -> bool {
+    let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase());
+    matches!(ext.as_deref(), Some("iso" | "bin" | "img" | "mdf" | "cue"))
+}
+
+/// The image file that holds the file system: a .cue sheet's first file (its data track),
+/// else the image itself.
+fn data_track(image: &Path) -> PathBuf {
+    if !image.extension().is_some_and(|e| e.eq_ignore_ascii_case("cue")) {
+        return image.to_path_buf();
+    }
+    let dir = image.parent().unwrap_or(Path::new("."));
+    std::fs::read_to_string(image)
+        .ok()
+        .and_then(|text| {
+            text.lines().find_map(|l| {
+                let l = l.trim();
+                l.get(..5)
+                    .filter(|k| k.eq_ignore_ascii_case("FILE "))?;
+                let name = l[5..].trim();
+                let name = match name.strip_prefix('"') {
+                    Some(n) => n.split('"').next()?,
+                    None => name.split_whitespace().next()?,
+                };
+                Some(dir.join(name))
+            })
+        })
+        .unwrap_or_else(|| image.to_path_buf())
+}
+
+/// As `game_exe`, with the game installed from `image` (a CD image the player chose) when it
+/// is not set up yet.
+pub fn game_exe_from(root: &Path, image: Option<&Path>) -> Result<PathBuf, String> {
     let (title, exe_name, me) = (id().title, id().exe, program());
     let copy_in = format!(
         "Put an image of your {title} CD (.cue with its .bin files, .iso, .img or .mdf) into this folder or next to {me}, or copy the CD (or your installed game folder) into this folder:\n\n{}\n\nThen start {me} again.",
@@ -80,6 +118,10 @@ pub fn game_exe(root: &Path) -> Result<PathBuf, String> {
         .chain(find_all(root, exe_name, 6))
         .collect();
     let mut exe = found.iter().find(|p| check(p).is_ok()).cloned();
+    if exe.is_none() && let Some(image) = image {
+        from_image(&data_track(image), root)?;
+        exe = find(&game, exe_name, 0);
+    }
     if exe.is_none() && install(root)? {
         exe = find(&game, exe_name, 0);
     }

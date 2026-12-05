@@ -4,6 +4,7 @@
 //!
 //! ```text
 //! <program> [path to the EXE]     the game (default: the EXE in `game_files`)
+//! <program> <CD image>            the same, installed from the image first when needed
 //! <program> <command> ...         the game's own commands (`Game::command`)
 //! ```
 //!
@@ -82,6 +83,10 @@ fn start() -> u32 {
     splash::show();
     splash::status("Looking for the game...");
     let found = match std::env::args().nth(1) {
+        // a CD image (a launcher's choice): installed from when the game is not set up yet
+        Some(p) if setup::is_image(Path::new(&p)) => {
+            setup::game_exe_from(&setup::root(), Some(Path::new(&p)))
+        }
         Some(p) => setup::check(Path::new(&p)).map(|_| PathBuf::from(p)),
         None => setup::game_exe(&setup::root()),
     };

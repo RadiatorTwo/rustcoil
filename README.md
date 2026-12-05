@@ -32,7 +32,8 @@ own copy of the game. Nothing of the game is included here.
    - an image of the CD: `.cue` with its `.bin` files, `.iso`, `.img` or `.mdf`
    - the files of the CD, copied into a folder
    - your installed game folder
-3. Start `rustcoil.exe` (on Linux: `./rustcoil`).
+3. Start the [launcher](#the-launcher) `rustcoil-launcher.exe` (on Linux: `./rustcoil-launcher`)
+   and press **Play**. Or start `rustcoil.exe` (`./rustcoil`) directly.
 
 The first start takes a moment. rustcoil unpacks the game from the CD by itself, just like the
 old setup program did, and prepares it to run. After that the game starts quickly.
@@ -60,8 +61,28 @@ copies yourself.
 - **Settings menu (F10):** All new options in one place, see below.
 - **Gamepad:** Drive with the left stick, aim with the right stick. Every button can be
   changed. The menus work with the pad too.
-- **Straight into the game:** No launcher and no "insert CD" message.
+- **Straight into the game:** No old Westwood launcher and no "insert CD" message.
 - **Frame rate display:** F12 shows it.
+
+## The launcher
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/launcher1.png" alt="The launcher: the game page"></td>
+    <td><img src="docs/screenshots/launcher2.png" alt="The launcher: the display settings"></td>
+  </tr>
+</table>
+
+`rustcoil-launcher.exe` beside `rustcoil.exe` (Linux: `rustcoil-launcher` beside `rustcoil`):
+
+| Page | What it does |
+|---|---|
+| Game | choose your CD image anywhere on your disk: the first **Play** installs the game from it, the music plays from it; open the game folder |
+| Display, Effects, Fixes | the same settings as the settings menu in the game (F10) |
+| Saves | your saved games; back up and restore saved games, settings and keys (`rustcoil-backups` beside the launcher) |
+
+Every change is saved at once. Keys and gamepad buttons are changed in the game (F10).
+**Play** starts the game and closes the launcher.
 
 ## The settings menu (F10)
 
@@ -133,7 +154,10 @@ cargo build --release
 cargo run --release -- path/to/recoil3dfx.exe
 ```
 
-Without a path it uses the `game_files` folder, as described above. The tests
+Without a path it uses the `game_files` folder, as described above. The launcher is a crate
+of its own (egui): `cargo build --release --manifest-path launcher/Cargo.toml`; put
+`rustcoil-launcher` beside `rustcoil`. Its font is Michroma (SIL Open Font License,
+`launcher/assets/OFL.txt`). The tests
 (`cargo test --release`) need no game files. How it works inside: `CLAUDE.md` and `PLAN.md`.
 
 Made with [recomp_kit], with [iced-x86] and [Cranelift].

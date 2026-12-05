@@ -64,6 +64,12 @@ Framework in `crates/`: copied from recomp_kit 7344d58 2026-11-21; its changes w
     not yet seen by hand
 - [x] gamepad in missions (2026-11-25): buttons bound to the game's commands (`PadMap`),
   left stick drives, right stick aims; tested by hand 2026-11-26, the menus by pad too
+- [x] launcher (2026-12-05, `launcher/`): as future_rust_cop's (own crate and workspace,
+  egui), Recoil's look. Pages Game (CD image anywhere: `CdImage`, installed from at the first
+  Play by `rustcoil <image>`), the settings menu's pages without bindings (the same rows,
+  saved at once), Saves (backups of SavedGames, registry.txt, savestate.bin). rustcoil is now
+  lib + bin. In the release packages. Tested: the pages, settings into registry.txt (test).
+  Open: Play and an install from an image elsewhere, by hand (Windows, Linux)
 - [x] release (tag `v*`): v0.1.0 2026-11-26, v0.1.1 2026-11-27, v0.1.2 2026-11-27 (Windows and Linux packages by .github/workflows/build.yml; the Windows package tested from a CD image)
   - [x] v0.1.1 on Linux: panic "game folder not set" while the videos are copied. The start
     window (its own process, `rustcoil --splash`) draws with the game's GL code, which asks
