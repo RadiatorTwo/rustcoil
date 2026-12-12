@@ -84,6 +84,10 @@ Framework in `crates/`: copied from recomp_kit 7344d58 2026-11-21; its changes w
     (under PAINT) and is current surfaceless otherwise (`gl.rs`: take_surface,
     release_surface); the same fix lies uncommitted in motorhead_rust. In v0.1.2 (the tag moved), recomp_kit
     70be3a7. Tested on Linux 2026-11-27: the game runs.
+  - [x] Linux: the present thread's context, first current without a surface, kept GL_NONE as
+    draw and read buffer once it got the window: it drew nothing, the window kept the last
+    picture of the window's thread. `Shared::present` sets BACK after take_surface (recomp_kit
+    9e41d9b, from expendable_rust). Not yet tested here on Linux.
 
 ## Learned
 
